@@ -1,10 +1,14 @@
 import { readFile, writeFile, mkdir, copyFile, cp, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 let html = await readFile(path.join(root, 'src/template.html'), 'utf8');
 const voice = JSON.parse(await readFile(path.join(root, 'audio/voice.json'), 'utf8'));
+// The page accepts a voice file (downloaded or picked by the user) only if it is byte-for-byte one of these.
+const sha256 = async file => createHash('sha256').update(await readFile(path.join(root, 'audio', file))).digest('hex');
+voice.files = { 'voice.m4a': await sha256('voice.m4a'), 'voice.wav': await sha256('voice.wav') };
 const sources = {
   STYLES: await readFile(path.join(root, 'src/styles.css'), 'utf8'),
   VOICE: `globalThis.RehabVoice = Object.freeze(${JSON.stringify(voice)});`,

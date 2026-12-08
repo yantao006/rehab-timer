@@ -125,6 +125,8 @@ svg { display: block; }
 .toggle { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); font-weight: 600; }
 .link-button { min-height: 44px; padding: 0 6px; color: var(--pool); font-weight: 650; }
 .light-link { color: var(--danger-light); }
+.voice-actions { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 2px; }
+.voice-actions[hidden] { display: none; }
 
 /* docks and primary buttons */
 .dock { position: sticky; bottom: 0; width: 100%; max-width: 560px; margin: 0 auto; padding: 12px var(--gutter-r) calc(14px + env(safe-area-inset-bottom, 0px)) var(--gutter); background: linear-gradient(180deg, rgba(238,246,245,0), var(--tile) 28%); display: flex; flex-direction: column; gap: 8px; }
@@ -282,7 +284,7 @@ svg { display: block; }
         </details>
         <div class="sound-row"><button class="toggle" id="prepSound" type="button" aria-pressed="true">声音：开</button><button class="link-button" id="prepTest" type="button">试听</button></div>
         <p class="notice" id="prepNotice" role="status" hidden></p>
-        <button class="link-button" id="prepVoiceAction" type="button" hidden></button>
+        <div class="voice-actions" id="prepVoiceActions" hidden></div>
       </div>
       <div class="dock"><button class="primary" id="prepStart" type="button">开始训练</button></div>
     </section>
@@ -340,7 +342,7 @@ svg { display: block; }
         <div class="chips" id="betweenChips"></div>
         <p class="hint" id="betweenRest"></p>
         <p class="notice" id="betweenNotice" role="status" hidden></p>
-        <button class="link-button" id="betweenVoiceAction" type="button" hidden></button>
+        <div class="voice-actions" id="betweenVoiceActions" hidden></div>
       </div>
       <div class="dock"><button class="primary" id="betweenStart" type="button">准备好了，开始</button><p class="hint center" id="betweenHint">点击后有 10 秒就位倒数</p></div>
     </section>
@@ -389,7 +391,8 @@ svg { display: block; }
     </div>
   </div>
   <audio id="player" preload="auto" playsinline></audio>
-  <script id="rehab-voice">globalThis.RehabVoice = Object.freeze({"version":"f7f1138520a0","rate":22050,"samples":2908979,"compact":{"file":"voice.m4a","bytes":768687},"source":"macOS say Tingting","clips":{"start":[0,658],"relax":[808,694],"n3":[1652,467],"n2":[2269,364],"n1":[2783,349],"rep-2":[3282,753],"rep-3":[4185,817],"rep-4":[5152,779],"rep-5":[6081,748],"rep-6":[6979,789],"rep-7":[7918,807],"rep-8":[8875,757],"rep-9":[9782,803],"rep-10":[10734,794],"set-1":[11679,719],"set-2":[12548,761],"set-3":[13458,799],"set-4":[14407,786],"round-1":[15343,863],"round-2":[16356,853],"round-3":[17360,913],"round-4":[18423,883],"round-5":[19456,844],"round-6":[20450,893],"prepare":[21493,547],"in10-set-1":[22189,2024],"in10-set-2":[24363,2065],"in10-set-3":[26578,2104],"in10-set-4":[28832,2090],"in10-round-1":[31072,2163],"in10-round-2":[33385,2158],"in10-round-3":[35693,2219],"in10-round-4":[38062,2188],"in10-round-5":[40400,2153],"in10-round-6":[42703,2199],"set-done-1":[45052,1211],"set-done-2":[46413,1261],"set-done-3":[47825,1306],"rest-20":[49281,1372],"rest-30":[50803,1420],"rest-45":[52373,1585],"rest-60":[54108,1325],"rest-90":[55583,1276],"rest-120":[57009,1405],"rest-150":[58564,1356],"rest-180":[60070,1410],"item-done":[61630,1252],"stage-done":[63032,1237],"stage-rest-end":[64419,2589],"tiptoe":[67158,622],"stretch":[67930,845],"round-done":[68925,1227],"resume":[70302,566],"manual-1":[71018,3816],"manual-2":[74984,3855],"manual-3":[78989,3895],"manual-4":[83035,3880],"all-done":[87065,1189],"test":[88404,3688],"intro-a-0":[92242,4529],"intro-a-1":[96922,4115],"intro-a-2":[101187,4150],"intro-a-3":[105487,4135],"intro-a-4":[109772,3136],"intro-b-0":[113059,3960],"intro-b-1":[117169,3228],"intro-b-2":[120547,4315],"intro-b-3":[125012,3527],"intro-b-4":[128689,3087]}});</script>
+  <input id="voicePack" type="file" accept=".m4a,.wav,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav" hidden>
+  <script id="rehab-voice">globalThis.RehabVoice = Object.freeze({"version":"f7f1138520a0","rate":22050,"samples":2908979,"compact":{"file":"voice.m4a","bytes":768687},"source":"macOS say Tingting","clips":{"start":[0,658],"relax":[808,694],"n3":[1652,467],"n2":[2269,364],"n1":[2783,349],"rep-2":[3282,753],"rep-3":[4185,817],"rep-4":[5152,779],"rep-5":[6081,748],"rep-6":[6979,789],"rep-7":[7918,807],"rep-8":[8875,757],"rep-9":[9782,803],"rep-10":[10734,794],"set-1":[11679,719],"set-2":[12548,761],"set-3":[13458,799],"set-4":[14407,786],"round-1":[15343,863],"round-2":[16356,853],"round-3":[17360,913],"round-4":[18423,883],"round-5":[19456,844],"round-6":[20450,893],"prepare":[21493,547],"in10-set-1":[22189,2024],"in10-set-2":[24363,2065],"in10-set-3":[26578,2104],"in10-set-4":[28832,2090],"in10-round-1":[31072,2163],"in10-round-2":[33385,2158],"in10-round-3":[35693,2219],"in10-round-4":[38062,2188],"in10-round-5":[40400,2153],"in10-round-6":[42703,2199],"set-done-1":[45052,1211],"set-done-2":[46413,1261],"set-done-3":[47825,1306],"rest-20":[49281,1372],"rest-30":[50803,1420],"rest-45":[52373,1585],"rest-60":[54108,1325],"rest-90":[55583,1276],"rest-120":[57009,1405],"rest-150":[58564,1356],"rest-180":[60070,1410],"item-done":[61630,1252],"stage-done":[63032,1237],"stage-rest-end":[64419,2589],"tiptoe":[67158,622],"stretch":[67930,845],"round-done":[68925,1227],"resume":[70302,566],"manual-1":[71018,3816],"manual-2":[74984,3855],"manual-3":[78989,3895],"manual-4":[83035,3880],"all-done":[87065,1189],"test":[88404,3688],"intro-a-0":[92242,4529],"intro-a-1":[96922,4115],"intro-a-2":[101187,4150],"intro-a-3":[105487,4135],"intro-a-4":[109772,3136],"intro-b-0":[113059,3960],"intro-b-1":[117169,3228],"intro-b-2":[120547,4315],"intro-b-3":[125012,3527],"intro-b-4":[128689,3087]},"files":{"voice.m4a":"cf7778bddaf67d80711bd107205707b4c5212f44762f2601e9b0312dd39bf956","voice.wav":"f7f1138520a0a9486d46c7cc16805c2150243b5528630371d928cd2aa2affaa0"}});</script>
   <script id="rehab-core">/* Pure domain code: fixed plans, timeline compiler, voice-cue schedule and session state.
    No DOM, no audio, no storage. Tests execute this exact script. */
 globalThis.RehabCore = (() => {
@@ -946,52 +949,117 @@ globalThis.RehabAudio = (() => {
     });
   }
   async function loadBuffer(data) { sprite = await within(decode(data), 30000, "decode"); return sprite; }
+  const coded = (message, props) => Object.assign(new Error(message), props);
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  // The accepted voice file stays on the device, one version at a time, so it is downloaded once.
+  const deviceVault = (() => {
+    const STORE = "files", KEY = "voice";
+    let opened = null;
+    const open = () => opened || (opened = new Promise((resolve, reject) => {
+      const request = globalThis.indexedDB.open("rehab-voice", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    }).catch(error => { opened = null; throw error; }));
+    const run = (mode, act) => within(open().then(db => new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, mode), request = act(tx.objectStore(STORE));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onerror = tx.onabort = () => reject(tx.error);
+    })), 5000, "storage");
+    return {
+      get: async version => { const saved = await run("readonly", store => store.get(KEY)); return saved && saved.version === version ? saved.bytes : null; },
+      put: (version, bytes) => run("readwrite", store => store.put({ version, bytes }, KEY))
+    };
+  })();
+
   // Download with a stall timer: a slow connection may keep going, but one that stops delivering
-  // bytes for `stallMs` fails, so the page can fall back to silent timing instead of waiting forever.
-  async function download(url, { stallMs = 10000, onProgress } = {}) {
+  // bytes for `stallMs` fails instead of waiting forever. Network trouble is marked transient so the
+  // same file is fetched again; a missing file is not. `stop()` ends a download nobody needs anymore.
+  async function download(url, { stallMs = 10000, onProgress } = {}, stop = () => false) {
     const controller = typeof AbortController === "function" ? new AbortController() : null;
     let timer = null;
     const arm = () => { clearTimeout(timer); if (controller) timer = setTimeout(() => controller.abort(), stallMs); };
     arm();
+    let response;
     try {
-      const response = await fetch(url, { signal: controller?.signal });
-      if (!response.ok) throw new Error(`voice ${response.status}`);
-      const total = Number(response.headers.get("content-length")) || 0;
-      if (!response.body?.getReader) return await response.arrayBuffer();
-      const reader = response.body.getReader(), chunks = [];
-      let received = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value); received += value.length; arm();
-        onProgress?.(received, total);
-      }
-      const bytes = new Uint8Array(received);
-      let offset = 0;
-      for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-      return bytes.buffer;
+      try { response = await fetch(url, { signal: controller?.signal }); } catch (error) { throw coded(error?.message || "network", { transient: true }); }
+      if (!response.ok) throw coded(`voice ${response.status}`, { transient: response.status >= 500 || response.status === 408 || response.status === 429 });
+      try {
+        const total = Number(response.headers.get("content-length")) || 0;
+        if (!response.body?.getReader) return await response.arrayBuffer();
+        const reader = response.body.getReader(), chunks = [];
+        let received = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (stop()) { controller?.abort(); throw coded("superseded", { superseded: true }); }
+          chunks.push(value); received += value.length; arm();
+          onProgress?.(received, total);
+        }
+        const bytes = new Uint8Array(received);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+        return bytes.buffer;
+      } catch (error) { throw error?.superseded ? error : coded(error?.message || "network", { transient: true }); }
     } finally { clearTimeout(timer); }
   }
-  // `urls` are tried in order: a small compressed copy first, the WAV as the fallback. A source is only
-  // accepted when it decodes to the expected length, so a browser that pads or trims it differently
-  // cannot shift the clip offsets.
+
+  const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, "0")).join("");
+  // A file is used only when it is byte-for-byte one of the shipped voice files (when the browser can
+  // hash) and this browser decodes it to the expected length, so the clip offsets always line up.
+  async function accept(bytes, { files, samples } = {}) {
+    let file = null;
+    const known = files ? Object.entries(files) : [];
+    if (known.length && globalThis.crypto?.subtle?.digest) {
+      const digest = hex(await globalThis.crypto.subtle.digest("SHA-256", bytes));
+      file = (known.find(([, sha]) => sha === digest) || [])[0];
+      if (!file) throw coded("not this voice", { code: "mismatch" });
+    }
+    let buffer;
+    try { buffer = await within(decode(bytes.slice(0)), 30000, "decode"); } catch (error) { throw coded(error?.message || "decode", { code: "decode", file }); }
+    if (samples && Math.abs(buffer.length - samples) > RATE * 0.02) throw coded("voice length mismatch", { code: "length", file });
+    return buffer;
+  }
+  const keep = (options, bytes) => (options.vault || deviceVault).put(options.version, bytes).catch(() => {});
+
+  // The saved copy is used first. Then `urls` are tried in order (a small compressed copy, then the
+  // WAV): network trouble retries the same file after `retryDelays`, while a file that is missing or
+  // decodes wrongly moves on to the next one.
   function load(urls, options = {}) {
     if (sprite) return Promise.resolve(sprite);
     if (!loading) {
       loading = (async () => {
+        const saved = await (options.vault || deviceVault).get(options.version).catch(() => null);
+        if (saved) { try { sprite = await accept(saved, options); return sprite; } catch {} }
+        const delays = options.retryDelays || [1000, 3000];
         let failure = new Error("no voice source");
         for (const url of [].concat(urls)) {
-          try {
-            const buffer = await within(decode(await download(url, options)), 30000, "decode");
-            if (options.samples && Math.abs(buffer.length - options.samples) > RATE * 0.02) throw new Error("voice length mismatch");
-            sprite = buffer;
-            return sprite;
-          } catch (error) { failure = error; }
+          for (let attempt = 0; ; attempt++) {
+            if (sprite) return sprite;
+            try {
+              const bytes = await download(url, options, () => Boolean(sprite));
+              const buffer = await accept(bytes, options);
+              if (!sprite) { sprite = buffer; await keep(options, bytes); }
+              return sprite;
+            } catch (error) {
+              if (sprite) return sprite;
+              failure = error;
+              if (!error.transient || attempt >= delays.length) break;
+              await wait(delays[attempt]);
+            }
+          }
         }
         throw failure;
       })().catch(error => { loading = null; throw error; });
     }
     return loading;
+  }
+  // A voice pack the user picked from their files: the same checks as a download, then kept the same way.
+  async function importFile(bytes, options = {}) {
+    sprite = await accept(bytes, options);
+    await keep(options, bytes);
+    return sprite;
   }
   const ready = () => Boolean(sprite);
 
@@ -1057,7 +1125,7 @@ globalThis.RehabAudio = (() => {
     const blob = encodeWav(rendered);
     return { url: URL.createObjectURL(blob), duration: rendered.length / RATE, bytes: blob.size };
   }
-  return Object.freeze({ RATE, supported, load, loadBuffer, ready, render, encodeWav });
+  return Object.freeze({ RATE, supported, load, importFile, loadBuffer, ready, render, encodeWav });
 })();</script>
   <script id="rehab-store">/* Local persistence and silent record upload. The UI never shows sync state.
    Completion records are written locally first, then uploaded in the background with retries. */
@@ -1342,6 +1410,7 @@ globalThis.RehabStore = (() => {
   const ui = {
     screen: "home", plan: Core.PLAN_A, session: null,
     voice: debugMs ? "off" : "loading", forceSilent: debugMs > 0, voiceStart: 0, voiceBytes: 0, voiceTotal: 0, voiceDrawn: 0, voiceTimer: 0,
+    voiceFetching: false, voiceRetries: 0, voiceRetryTimer: 0, packBusy: false, packError: "",
     clock: { kind: null, t0: 0 }, expectingPause: false, lastMediaTime: 0, lastProgressAt: 0, lastSaveAt: 0,
     tracks: new Map(), playingUrl: null, loop: null, lockUntil: 0, wakeLock: null,
     elapsedStart: null, elapsedMs: null, lastCompletion: null, sheetFrom: null,
@@ -1376,36 +1445,81 @@ globalThis.RehabStore = (() => {
 
   // ---------- voice file ----------
   const SLOW_VOICE_MS = 4000; // after this long, offer to start without sound
-  function loadVoice() {
-    if (debugMs) return;
+  const QUIET_RETRY_MS = [30000, 120000, 300000]; // after a failure, try again in the background
+  const VOICE = { version: voiceVersion, samples: globalThis.RehabVoice?.samples, files: globalThis.RehabVoice?.files };
+  // `quiet` retries run in the background: the page keeps its silent state until one succeeds,
+  // so they never hold up a start button.
+  function loadVoice(quiet = false) {
+    if (debugMs || ui.voice === "ready") return;
     if (!Sound.supported()) { ui.voice = "off"; return; }
-    ui.voice = "loading"; ui.voiceStart = performance.now(); ui.voiceBytes = 0; ui.voiceTotal = 0;
-    clearTimeout(ui.voiceTimer); ui.voiceTimer = setTimeout(refresh, SLOW_VOICE_MS + 100);
+    if (!quiet) {
+      ui.voice = "loading"; ui.voiceStart = performance.now(); ui.voiceBytes = 0; ui.voiceTotal = 0; ui.packError = "";
+      clearTimeout(ui.voiceTimer); ui.voiceTimer = setTimeout(refresh, SLOW_VOICE_MS + 100);
+    }
+    if (ui.voiceFetching) return;
+    ui.voiceFetching = true; clearTimeout(ui.voiceRetryTimer);
     const onProgress = (bytes, total) => {
       ui.voiceBytes = bytes; ui.voiceTotal = total;
-      if (performance.now() - ui.voiceDrawn > 400) { ui.voiceDrawn = performance.now(); refresh(); }
+      if (ui.voice === "loading" && performance.now() - ui.voiceDrawn > 400) { ui.voiceDrawn = performance.now(); refresh(); }
     };
-    Sound.load(VOICE_URLS, { onProgress, samples: globalThis.RehabVoice?.samples }).then(() => { ui.voice = "ready"; refresh(); }).catch(() => { ui.voice = "off"; refresh(); });
+    Sound.load(VOICE_URLS, { ...VOICE, onProgress }).then(voiceReady, () => {
+      ui.voiceFetching = false;
+      if (ui.voice === "ready") return;
+      ui.voice = "off";
+      const delay = QUIET_RETRY_MS[ui.voiceRetries++];
+      if (delay) ui.voiceRetryTimer = setTimeout(() => loadVoice(true), delay);
+      refresh();
+    });
   }
-  // What the page tells the user about the voice file, and the one action that helps.
+  function voiceReady() {
+    ui.voice = "ready"; ui.voiceFetching = false; ui.packError = "";
+    clearTimeout(ui.voiceRetryTimer);
+    refresh();
+  }
+  // A voice pack is the same file the page downloads, sent to the phone some other way.
+  function pickPack() { const input = $("voicePack"); input.value = ""; input.click(); }
+  async function loadPack(file) {
+    ui.packBusy = true; ui.packError = ""; refresh();
+    try {
+      const bytes = file.arrayBuffer ? await file.arrayBuffer() : await new Response(file).arrayBuffer();
+      await Sound.importFile(bytes, VOICE);
+      ui.forceSilent = false; ui.packBusy = false;
+      voiceReady();
+    } catch (error) {
+      ui.packBusy = false;
+      ui.packError = error?.code === "mismatch" ? "这个文件不是本页面的声音包，请换一个。"
+        : error?.file === "voice.m4a" ? "这台手机读不准这个声音包，请改用 WAV 格式的声音包。"
+          : "这个声音包读不出来，请换一个。";
+      refresh();
+    }
+  }
+  $("voicePack").addEventListener("change", event => { const file = event.target.files?.[0]; if (file) loadPack(file); });
+  // What the page tells the user about the voice file, and the actions that help.
   function voiceStatus() {
-    if (debugMs) return { message: "", action: null };
+    const none = { message: "", actions: [] };
+    if (debugMs) return none;
+    if (ui.packBusy) return { message: "正在读取声音包…", actions: [] };
+    if (ui.voice === "ready") return ui.forceSilent ? { message: "这次静音计时。", actions: [] } : none;
+    const pack = ["加载声音包", pickPack];
+    if (!Sound.supported()) return { message: "这个浏览器不能播放声音，这次会静音计时。", actions: [] };
     if (ui.voice === "loading" && !ui.forceSilent) {
-      if (performance.now() - ui.voiceStart < SLOW_VOICE_MS) return { message: "", action: null };
+      if (performance.now() - ui.voiceStart < SLOW_VOICE_MS) return none;
       const size = ui.voiceTotal > 0 && ui.voiceBytes <= ui.voiceTotal ? `${Math.round(ui.voiceBytes / ui.voiceTotal * 100)}%` : `${(ui.voiceBytes / 1048576).toFixed(1)} MB`;
-      return { message: `声音正在下载（${size}），网络慢时要等一会儿。`, action: ["不等了，静音开始", () => { ui.forceSilent = true; refresh(); }] };
+      return { message: `声音正在下载（${size}），网络慢时要等一会儿。`, actions: [["不等了，静音开始", () => { ui.forceSilent = true; refresh(); }], pack] };
     }
     if (ui.voice === "off") {
-      return { message: "声音没有加载成功，这次会静音计时。", action: Sound.supported() ? ["重新下载声音", () => { ui.forceSilent = false; loadVoice(); refresh(); }] : null };
+      return { message: ui.packError || "声音没有下载成功，这次会静音计时。", actions: [["重新下载声音", () => { ui.forceSilent = false; loadVoice(); refresh(); }], pack] };
     }
-    return { message: ui.forceSilent ? "这次静音计时。" : "", action: null };
+    return { message: ui.packError || "这次静音计时。", actions: [pack] };
   }
-  function renderVoiceAction(id, action) {
+  function renderVoiceActions(id, actions) {
     const el = $(id);
-    show(el, Boolean(action));
-    if (!action) return;
-    setText(el, action[0]);
-    el.onclick = action[1];
+    el.replaceChildren(...actions.map(([label, act]) => {
+      const button = document.createElement("button");
+      button.className = "link-button"; button.type = "button"; button.textContent = label; button.onclick = act;
+      return button;
+    }));
+    show(el, actions.length > 0);
   }
 
   // ---------- audio tracks ----------
@@ -1738,7 +1852,7 @@ globalThis.RehabStore = (() => {
     const voice = voiceStatus();
     message = [message, voice.message].filter(Boolean).join("\n");
     note($("prepNotice"), message);
-    renderVoiceAction("prepVoiceAction", voice.action);
+    renderVoiceActions("prepVoiceActions", voice.actions);
     const ready = !ui.prepSettling && trackReady(prepTrack());
     if (!ui.prepSettling) trackReady(Core.testTrack());
     const start = $("prepStart");
@@ -1940,7 +2054,7 @@ globalThis.RehabStore = (() => {
     start.disabled = !ready; setText(start, ready ? "准备好了，开始" : "正在准备声音…");
     const voice = voiceStatus();
     note($("betweenNotice"), voice.message);
-    renderVoiceAction("betweenVoiceAction", voice.action);
+    renderVoiceActions("betweenVoiceActions", voice.actions);
   }
 
   // ---------- done ----------
@@ -2100,10 +2214,11 @@ globalThis.RehabStore = (() => {
       if (ui.clock.kind === "media" && media.paused && !media.ended) { interrupt("播放被系统打断，已暂停。点继续，这一次从头开始。"); return; }
       ui.lastProgressAt = performance.now(); requestWakeLock(); tick();
     }
+    if (ui.voice === "off") loadVoice(true);
     store.refresh().then(() => store.flush());
   });
   addEventListener("pagehide", () => save(true));
-  addEventListener("online", () => store.flush());
+  addEventListener("online", () => { if (ui.voice === "off") loadVoice(true); store.flush(); });
   store.onChange(() => { if (["home", "records", "done", "prep"].includes(ui.screen)) refresh(); });
 
   // ---------- boot ----------

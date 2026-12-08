@@ -71,7 +71,7 @@
         </details>
         <div class="sound-row"><button class="toggle" id="prepSound" type="button" aria-pressed="true">声音：开</button><button class="link-button" id="prepTest" type="button">试听</button></div>
         <p class="notice" id="prepNotice" role="status" hidden></p>
-        <button class="link-button" id="prepVoiceAction" type="button" hidden></button>
+        <div class="voice-actions" id="prepVoiceActions" hidden></div>
       </div>
       <div class="dock"><button class="primary" id="prepStart" type="button">开始训练</button></div>
     </section>
@@ -129,7 +129,7 @@
         <div class="chips" id="betweenChips"></div>
         <p class="hint" id="betweenRest"></p>
         <p class="notice" id="betweenNotice" role="status" hidden></p>
-        <button class="link-button" id="betweenVoiceAction" type="button" hidden></button>
+        <div class="voice-actions" id="betweenVoiceActions" hidden></div>
       </div>
       <div class="dock"><button class="primary" id="betweenStart" type="button">准备好了，开始</button><p class="hint center" id="betweenHint">点击后有 10 秒就位倒数</p></div>
     </section>
@@ -178,6 +178,7 @@
     </div>
   </div>
   <audio id="player" preload="auto" playsinline></audio>
+  <input id="voicePack" type="file" accept=".m4a,.wav,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav" hidden>
   <script id="rehab-voice">/* BUILD:VOICE */</script>
   <script id="rehab-core">/* BUILD:CORE */</script>
   <script id="rehab-audio">/* BUILD:AUDIO */</script>
