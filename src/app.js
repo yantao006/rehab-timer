@@ -551,7 +551,7 @@
     count.classList.toggle("clock", text.includes(":"));
     const water = $("water");
     if (water.className !== waterClass) water.className = waterClass;
-    water.style.height = `${Math.max(0, Math.min(1, fraction)) * 100}%`;
+    water.style.transform = `translate3d(0, ${((1 - Math.max(0, Math.min(1, fraction))) * 100).toFixed(2)}%, 0)`;
     if (item.type === "hold") {
       const set = segment.set || 1, rep = segment.rep || 0;
       const inRest = place.phase === "segment" && segment.kind !== "work";

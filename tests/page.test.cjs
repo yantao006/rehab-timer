@@ -60,3 +60,13 @@ test('本周圆点按计划区分颜色，并带图例', () => {
     assert.ok(block.slice(0, 400).includes('class="legend"'), `${id} 后面有图例`);
   }
 });
+
+test('水位只平移整屏图层，不改高度（手机上改高度会留下横线残影）', () => {
+  const styles = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
+  const water = styles.match(/\.water \{([^}]*)\}/)[1];
+  assert.match(water, /inset: 0/);
+  assert.match(water, /will-change: transform/);
+  assert.doesNotMatch(styles, /transition: height/);
+  assert.match(app, /water\.style\.transform = /);
+  assert.doesNotMatch(app, /water\.style\.height/);
+});
