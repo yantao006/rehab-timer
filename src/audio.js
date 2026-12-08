@@ -23,52 +23,117 @@ globalThis.RehabAudio = (() => {
     });
   }
   async function loadBuffer(data) { sprite = await within(decode(data), 30000, "decode"); return sprite; }
+  const coded = (message, props) => Object.assign(new Error(message), props);
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  // The accepted voice file stays on the device, one version at a time, so it is downloaded once.
+  const deviceVault = (() => {
+    const STORE = "files", KEY = "voice";
+    let opened = null;
+    const open = () => opened || (opened = new Promise((resolve, reject) => {
+      const request = globalThis.indexedDB.open("rehab-voice", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    }).catch(error => { opened = null; throw error; }));
+    const run = (mode, act) => within(open().then(db => new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, mode), request = act(tx.objectStore(STORE));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onerror = tx.onabort = () => reject(tx.error);
+    })), 5000, "storage");
+    return {
+      get: async version => { const saved = await run("readonly", store => store.get(KEY)); return saved && saved.version === version ? saved.bytes : null; },
+      put: (version, bytes) => run("readwrite", store => store.put({ version, bytes }, KEY))
+    };
+  })();
+
   // Download with a stall timer: a slow connection may keep going, but one that stops delivering
-  // bytes for `stallMs` fails, so the page can fall back to silent timing instead of waiting forever.
-  async function download(url, { stallMs = 10000, onProgress } = {}) {
+  // bytes for `stallMs` fails instead of waiting forever. Network trouble is marked transient so the
+  // same file is fetched again; a missing file is not. `stop()` ends a download nobody needs anymore.
+  async function download(url, { stallMs = 10000, onProgress } = {}, stop = () => false) {
     const controller = typeof AbortController === "function" ? new AbortController() : null;
     let timer = null;
     const arm = () => { clearTimeout(timer); if (controller) timer = setTimeout(() => controller.abort(), stallMs); };
     arm();
+    let response;
     try {
-      const response = await fetch(url, { signal: controller?.signal });
-      if (!response.ok) throw new Error(`voice ${response.status}`);
-      const total = Number(response.headers.get("content-length")) || 0;
-      if (!response.body?.getReader) return await response.arrayBuffer();
-      const reader = response.body.getReader(), chunks = [];
-      let received = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value); received += value.length; arm();
-        onProgress?.(received, total);
-      }
-      const bytes = new Uint8Array(received);
-      let offset = 0;
-      for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-      return bytes.buffer;
+      try { response = await fetch(url, { signal: controller?.signal }); } catch (error) { throw coded(error?.message || "network", { transient: true }); }
+      if (!response.ok) throw coded(`voice ${response.status}`, { transient: response.status >= 500 || response.status === 408 || response.status === 429 });
+      try {
+        const total = Number(response.headers.get("content-length")) || 0;
+        if (!response.body?.getReader) return await response.arrayBuffer();
+        const reader = response.body.getReader(), chunks = [];
+        let received = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (stop()) { controller?.abort(); throw coded("superseded", { superseded: true }); }
+          chunks.push(value); received += value.length; arm();
+          onProgress?.(received, total);
+        }
+        const bytes = new Uint8Array(received);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+        return bytes.buffer;
+      } catch (error) { throw error?.superseded ? error : coded(error?.message || "network", { transient: true }); }
     } finally { clearTimeout(timer); }
   }
-  // `urls` are tried in order: a small compressed copy first, the WAV as the fallback. A source is only
-  // accepted when it decodes to the expected length, so a browser that pads or trims it differently
-  // cannot shift the clip offsets.
+
+  const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, "0")).join("");
+  // A file is used only when it is byte-for-byte one of the shipped voice files (when the browser can
+  // hash) and this browser decodes it to the expected length, so the clip offsets always line up.
+  async function accept(bytes, { files, samples } = {}) {
+    let file = null;
+    const known = files ? Object.entries(files) : [];
+    if (known.length && globalThis.crypto?.subtle?.digest) {
+      const digest = hex(await globalThis.crypto.subtle.digest("SHA-256", bytes));
+      file = (known.find(([, sha]) => sha === digest) || [])[0];
+      if (!file) throw coded("not this voice", { code: "mismatch" });
+    }
+    let buffer;
+    try { buffer = await within(decode(bytes.slice(0)), 30000, "decode"); } catch (error) { throw coded(error?.message || "decode", { code: "decode", file }); }
+    if (samples && Math.abs(buffer.length - samples) > RATE * 0.02) throw coded("voice length mismatch", { code: "length", file });
+    return buffer;
+  }
+  const keep = (options, bytes) => (options.vault || deviceVault).put(options.version, bytes).catch(() => {});
+
+  // The saved copy is used first. Then `urls` are tried in order (a small compressed copy, then the
+  // WAV): network trouble retries the same file after `retryDelays`, while a file that is missing or
+  // decodes wrongly moves on to the next one.
   function load(urls, options = {}) {
     if (sprite) return Promise.resolve(sprite);
     if (!loading) {
       loading = (async () => {
+        const saved = await (options.vault || deviceVault).get(options.version).catch(() => null);
+        if (saved) { try { sprite = await accept(saved, options); return sprite; } catch {} }
+        const delays = options.retryDelays || [1000, 3000];
         let failure = new Error("no voice source");
         for (const url of [].concat(urls)) {
-          try {
-            const buffer = await within(decode(await download(url, options)), 30000, "decode");
-            if (options.samples && Math.abs(buffer.length - options.samples) > RATE * 0.02) throw new Error("voice length mismatch");
-            sprite = buffer;
-            return sprite;
-          } catch (error) { failure = error; }
+          for (let attempt = 0; ; attempt++) {
+            if (sprite) return sprite;
+            try {
+              const bytes = await download(url, options, () => Boolean(sprite));
+              const buffer = await accept(bytes, options);
+              if (!sprite) { sprite = buffer; await keep(options, bytes); }
+              return sprite;
+            } catch (error) {
+              if (sprite) return sprite;
+              failure = error;
+              if (!error.transient || attempt >= delays.length) break;
+              await wait(delays[attempt]);
+            }
+          }
         }
         throw failure;
       })().catch(error => { loading = null; throw error; });
     }
     return loading;
+  }
+  // A voice pack the user picked from their files: the same checks as a download, then kept the same way.
+  async function importFile(bytes, options = {}) {
+    sprite = await accept(bytes, options);
+    await keep(options, bytes);
+    return sprite;
   }
   const ready = () => Boolean(sprite);
 
@@ -134,5 +199,5 @@ globalThis.RehabAudio = (() => {
     const blob = encodeWav(rendered);
     return { url: URL.createObjectURL(blob), duration: rendered.length / RATE, bytes: blob.size };
   }
-  return Object.freeze({ RATE, supported, load, loadBuffer, ready, render, encodeWav });
+  return Object.freeze({ RATE, supported, load, importFile, loadBuffer, ready, render, encodeWav });
 })();

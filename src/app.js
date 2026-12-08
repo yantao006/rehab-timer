@@ -28,6 +28,7 @@
   const ui = {
     screen: "home", plan: Core.PLAN_A, session: null,
     voice: debugMs ? "off" : "loading", forceSilent: debugMs > 0, voiceStart: 0, voiceBytes: 0, voiceTotal: 0, voiceDrawn: 0, voiceTimer: 0,
+    voiceFetching: false, voiceRetries: 0, voiceRetryTimer: 0, packBusy: false, packError: "",
     clock: { kind: null, t0: 0 }, expectingPause: false, lastMediaTime: 0, lastProgressAt: 0, lastSaveAt: 0,
     tracks: new Map(), playingUrl: null, loop: null, lockUntil: 0, wakeLock: null,
     elapsedStart: null, elapsedMs: null, lastCompletion: null, sheetFrom: null,
@@ -62,36 +63,81 @@
 
   // ---------- voice file ----------
   const SLOW_VOICE_MS = 4000; // after this long, offer to start without sound
-  function loadVoice() {
-    if (debugMs) return;
+  const QUIET_RETRY_MS = [30000, 120000, 300000]; // after a failure, try again in the background
+  const VOICE = { version: voiceVersion, samples: globalThis.RehabVoice?.samples, files: globalThis.RehabVoice?.files };
+  // `quiet` retries run in the background: the page keeps its silent state until one succeeds,
+  // so they never hold up a start button.
+  function loadVoice(quiet = false) {
+    if (debugMs || ui.voice === "ready") return;
     if (!Sound.supported()) { ui.voice = "off"; return; }
-    ui.voice = "loading"; ui.voiceStart = performance.now(); ui.voiceBytes = 0; ui.voiceTotal = 0;
-    clearTimeout(ui.voiceTimer); ui.voiceTimer = setTimeout(refresh, SLOW_VOICE_MS + 100);
+    if (!quiet) {
+      ui.voice = "loading"; ui.voiceStart = performance.now(); ui.voiceBytes = 0; ui.voiceTotal = 0; ui.packError = "";
+      clearTimeout(ui.voiceTimer); ui.voiceTimer = setTimeout(refresh, SLOW_VOICE_MS + 100);
+    }
+    if (ui.voiceFetching) return;
+    ui.voiceFetching = true; clearTimeout(ui.voiceRetryTimer);
     const onProgress = (bytes, total) => {
       ui.voiceBytes = bytes; ui.voiceTotal = total;
-      if (performance.now() - ui.voiceDrawn > 400) { ui.voiceDrawn = performance.now(); refresh(); }
+      if (ui.voice === "loading" && performance.now() - ui.voiceDrawn > 400) { ui.voiceDrawn = performance.now(); refresh(); }
     };
-    Sound.load(VOICE_URLS, { onProgress, samples: globalThis.RehabVoice?.samples }).then(() => { ui.voice = "ready"; refresh(); }).catch(() => { ui.voice = "off"; refresh(); });
+    Sound.load(VOICE_URLS, { ...VOICE, onProgress }).then(voiceReady, () => {
+      ui.voiceFetching = false;
+      if (ui.voice === "ready") return;
+      ui.voice = "off";
+      const delay = QUIET_RETRY_MS[ui.voiceRetries++];
+      if (delay) ui.voiceRetryTimer = setTimeout(() => loadVoice(true), delay);
+      refresh();
+    });
   }
-  // What the page tells the user about the voice file, and the one action that helps.
+  function voiceReady() {
+    ui.voice = "ready"; ui.voiceFetching = false; ui.packError = "";
+    clearTimeout(ui.voiceRetryTimer);
+    refresh();
+  }
+  // A voice pack is the same file the page downloads, sent to the phone some other way.
+  function pickPack() { const input = $("voicePack"); input.value = ""; input.click(); }
+  async function loadPack(file) {
+    ui.packBusy = true; ui.packError = ""; refresh();
+    try {
+      const bytes = file.arrayBuffer ? await file.arrayBuffer() : await new Response(file).arrayBuffer();
+      await Sound.importFile(bytes, VOICE);
+      ui.forceSilent = false; ui.packBusy = false;
+      voiceReady();
+    } catch (error) {
+      ui.packBusy = false;
+      ui.packError = error?.code === "mismatch" ? "这个文件不是本页面的声音包，请换一个。"
+        : error?.file === "voice.m4a" ? "这台手机读不准这个声音包，请改用 WAV 格式的声音包。"
+          : "这个声音包读不出来，请换一个。";
+      refresh();
+    }
+  }
+  $("voicePack").addEventListener("change", event => { const file = event.target.files?.[0]; if (file) loadPack(file); });
+  // What the page tells the user about the voice file, and the actions that help.
   function voiceStatus() {
-    if (debugMs) return { message: "", action: null };
+    const none = { message: "", actions: [] };
+    if (debugMs) return none;
+    if (ui.packBusy) return { message: "正在读取声音包…", actions: [] };
+    if (ui.voice === "ready") return ui.forceSilent ? { message: "这次静音计时。", actions: [] } : none;
+    const pack = ["加载声音包", pickPack];
+    if (!Sound.supported()) return { message: "这个浏览器不能播放声音，这次会静音计时。", actions: [] };
     if (ui.voice === "loading" && !ui.forceSilent) {
-      if (performance.now() - ui.voiceStart < SLOW_VOICE_MS) return { message: "", action: null };
+      if (performance.now() - ui.voiceStart < SLOW_VOICE_MS) return none;
       const size = ui.voiceTotal > 0 && ui.voiceBytes <= ui.voiceTotal ? `${Math.round(ui.voiceBytes / ui.voiceTotal * 100)}%` : `${(ui.voiceBytes / 1048576).toFixed(1)} MB`;
-      return { message: `声音正在下载（${size}），网络慢时要等一会儿。`, action: ["不等了，静音开始", () => { ui.forceSilent = true; refresh(); }] };
+      return { message: `声音正在下载（${size}），网络慢时要等一会儿。`, actions: [["不等了，静音开始", () => { ui.forceSilent = true; refresh(); }], pack] };
     }
     if (ui.voice === "off") {
-      return { message: "声音没有加载成功，这次会静音计时。", action: Sound.supported() ? ["重新下载声音", () => { ui.forceSilent = false; loadVoice(); refresh(); }] : null };
+      return { message: ui.packError || "声音没有下载成功，这次会静音计时。", actions: [["重新下载声音", () => { ui.forceSilent = false; loadVoice(); refresh(); }], pack] };
     }
-    return { message: ui.forceSilent ? "这次静音计时。" : "", action: null };
+    return { message: ui.packError || "这次静音计时。", actions: [pack] };
   }
-  function renderVoiceAction(id, action) {
+  function renderVoiceActions(id, actions) {
     const el = $(id);
-    show(el, Boolean(action));
-    if (!action) return;
-    setText(el, action[0]);
-    el.onclick = action[1];
+    el.replaceChildren(...actions.map(([label, act]) => {
+      const button = document.createElement("button");
+      button.className = "link-button"; button.type = "button"; button.textContent = label; button.onclick = act;
+      return button;
+    }));
+    show(el, actions.length > 0);
   }
 
   // ---------- audio tracks ----------
@@ -424,7 +470,7 @@
     const voice = voiceStatus();
     message = [message, voice.message].filter(Boolean).join("\n");
     note($("prepNotice"), message);
-    renderVoiceAction("prepVoiceAction", voice.action);
+    renderVoiceActions("prepVoiceActions", voice.actions);
     const ready = !ui.prepSettling && trackReady(prepTrack());
     if (!ui.prepSettling) trackReady(Core.testTrack());
     const start = $("prepStart");
@@ -626,7 +672,7 @@
     start.disabled = !ready; setText(start, ready ? "准备好了，开始" : "正在准备声音…");
     const voice = voiceStatus();
     note($("betweenNotice"), voice.message);
-    renderVoiceAction("betweenVoiceAction", voice.action);
+    renderVoiceActions("betweenVoiceActions", voice.actions);
   }
 
   // ---------- done ----------
@@ -786,10 +832,11 @@
       if (ui.clock.kind === "media" && media.paused && !media.ended) { interrupt("播放被系统打断，已暂停。点继续，这一次从头开始。"); return; }
       ui.lastProgressAt = performance.now(); requestWakeLock(); tick();
     }
+    if (ui.voice === "off") loadVoice(true);
     store.refresh().then(() => store.flush());
   });
   addEventListener("pagehide", () => save(true));
-  addEventListener("online", () => store.flush());
+  addEventListener("online", () => { if (ui.voice === "off") loadVoice(true); store.flush(); });
   store.onChange(() => { if (["home", "records", "done", "prep"].includes(ui.screen)) refresh(); });
 
   // ---------- boot ----------

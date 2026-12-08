@@ -112,6 +112,8 @@ svg { display: block; }
 .toggle { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); font-weight: 600; }
 .link-button { min-height: 44px; padding: 0 6px; color: var(--pool); font-weight: 650; }
 .light-link { color: var(--danger-light); }
+.voice-actions { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 2px; }
+.voice-actions[hidden] { display: none; }
 
 /* docks and primary buttons */
 .dock { position: sticky; bottom: 0; width: 100%; max-width: 560px; margin: 0 auto; padding: 12px var(--gutter-r) calc(14px + env(safe-area-inset-bottom, 0px)) var(--gutter); background: linear-gradient(180deg, rgba(238,246,245,0), var(--tile) 28%); display: flex; flex-direction: column; gap: 8px; }
